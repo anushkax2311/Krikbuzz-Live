@@ -237,4 +237,5 @@ Risks: the free backend instance is small, so deploy a skeleton early (end of Ph
 - Gemini models: https://ai.google.dev/gemini-api/docs/models
 - Render free tier: https://render.com/docs/free
 - Neon free plan: https://neon.com/faqs/free-plan-limits-and-quotas
-- Upstash pricing: https://upstash.com/docs/redis/overall/pricing
+- Upstash pricing: https://upstash.com/docs/redis/overall/pricing.
+- 

@@ -1,0 +1,44 @@
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+spring:
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:krikbuzz}}
+    username: ${DB_USERNAME:krikbuzz}
+    password: ${DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 10
+  data:
+    redis:
+      url: ${REDIS_URL:redis://localhost:6379}
+      timeout: 500ms
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # Flyway owns the schema; Hibernate only checks it
+  mvc:
+    problemdetails:
+      enabled: true
+krikbuzz:
+  jwt:
+    secret: ${JWT_SECRET:}          # no usable default: startup fails if unset
+    ttl: ${JWT_TTL_MINUTES:60}m
+  admin:
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
+  simulator:
+    enabled: ${SIMULATOR_ENABLED:true}
+    interval-ms: ${SIMULATOR_INTERVAL_MS:2000}
+    retention-hours: ${BALL_RETENTION_HOURS:24}
+  websocket:
+    max-per-ip: ${WS_MAX_PER_IP:100}
+  ai:
+    enabled: ${AI_ENABLED:true}
+    api-key: ${GEMINI_API_KEY:}
+    model: ${GEMINI_MODEL:gemini-3.5-flash-lite}
+    base-url: https://generativelanguage.googleapis.com
+    timeout-ms: ${GEMINI_TIMEOUT_MS:2500}
+  allowed-origins: ${ALLOWED_ORIGINS:http://localhost:5173}

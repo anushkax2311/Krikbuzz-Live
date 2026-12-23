@@ -1,0 +1,16 @@
+spring:
+  datasource:
+    # Only used when TEST_DB_URL is set; otherwise the container overrides these.
+    url: ${TEST_DB_URL:jdbc:postgresql://localhost:5432/krikbuzz_test}
+    username: ${TEST_DB_USERNAME:krikbuzz}
+    password: ${TEST_DB_PASSWORD:}
+krikbuzz:
+  ai:
+    enabled: false
+  simulator:
+    enabled: false
+  jwt:
+    secret: test-only-secret-that-is-at-least-32-bytes-long
+  admin:
+    email: admin@test.local
+    password: test-only-admin-password

@@ -1,7 +1,7 @@
 # Krikbuzz Live
 *Every Ball Has a Brain.* A real-time cricket match centre with AI commentary, predictions and fan chat.
 
-**Status:** Phases 1 to 6 and the first frontend slice written. Cricket rules and delivery logic verified; the Spring application is not yet compiled or tested.
+
 
 - [Architecture](ARCHITECTURE.md)
 - [Roadmap](docs/ROADMAP.md)

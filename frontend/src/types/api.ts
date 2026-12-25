@@ -22,6 +22,10 @@ export interface InningsView {
   extras: number; target: number | null; runRate: number; requiredRunRate: number | null; completed: boolean
   strikerId: number; nonStrikerId: number; bowlerId: number; batting: Batter[]; bowling: Bowler[]
 }
+export interface Summary {
+  cycle: number; innings: number; source: 'AI' | 'TEMPLATE'
+  content: { highlights: string[]; batting: string[]; bowling: string[]; turningPoints: string[] }
+}
 export interface Scorecard { matchId: string; cycle: number; innings: InningsView[] }
 export interface User { id: number; email: string; name: string; role: 'FAN' | 'ADMIN' }
 export interface AuthResponse { token: string; user: User }

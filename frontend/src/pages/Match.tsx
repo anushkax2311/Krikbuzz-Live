@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom'
+import { InningsSummaries } from '../components/InningsSummaries'
+import { WicketAlerts } from '../components/WicketAlerts'
 import { CommentaryFeed } from '../components/CommentaryFeed'
 import { WinProbabilityBar } from '../components/WinProbabilityBar'
 import { ReactionBar } from '../components/ReactionBar'
@@ -23,7 +25,7 @@ export default function Match() {
     <main className="mx-auto max-w-6xl space-y-6 px-4 py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-4xl font-bold">Match centre</h1>
-        <ConnectionBadge />
+        <div className="flex flex-wrap items-center gap-3"><WicketAlerts /><ConnectionBadge /></div>
       </div>
 
       {error ? (
@@ -43,6 +45,7 @@ export default function Match() {
             </div>
             <div className="min-w-0 lg:col-span-2"><CommentaryFeed /></div>
           </div>
+          <InningsSummaries matchId={MATCH} />
         </>
       )}
       <p className="text-sm text-mute"><Link className="text-lime underline" to="/predictions">Predict the next over</Link> or join the <Link className="text-lime underline" to="/chat">fan chat</Link>.</p>

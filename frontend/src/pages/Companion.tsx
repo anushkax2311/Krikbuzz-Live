@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, describeError } from '../lib/api'
+import { speak, useVoice } from '../hooks/useVoice'
 import { useToasts } from '../stores/toast'
 
 interface Turn { id: number; role: 'you' | 'companion'; text: string }
@@ -13,7 +14,7 @@ export default function Companion() {
   const end = useRef<HTMLLIElement>(null)
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }) }, [turns.length, busy])
 
-  async function ask(question: string) {
+  async function ask(question: string, aloud = false) {
     const q = question.trim()
     if (!q || busy) return
     setBusy(true); setText('')
@@ -21,10 +22,12 @@ export default function Companion() {
     try {
       const answer = await api.ask('demo', q)
       setTurns((t) => [...t, { id: Date.now() + 1, role: 'companion', text: answer }])
+      if (aloud) speak(answer)
     } catch (error) {
       push('error', describeError(error))
     } finally { setBusy(false) }
   }
+  const voice = useVoice((q) => void ask(q, true), (m) => push('error', m))
   const submit = (e: FormEvent) => { e.preventDefault(); void ask(text) }
 
   return (
@@ -56,6 +59,12 @@ export default function Companion() {
         <label htmlFor="q" className="sr-only">Your question</label>
         <input id="q" value={text} onChange={(e) => setText(e.target.value)} maxLength={300} placeholder="Who is the top scorer?"
           className="min-w-0 flex-1 rounded-full border border-line bg-turf px-5 py-3 placeholder:text-mute" />
+        {voice.supported && (
+          <button type="button" onClick={voice.listen} disabled={busy} aria-pressed={voice.listening}
+            className="rounded-full border border-line px-4 py-3 text-sm hover:border-lime disabled:opacity-50">
+            {voice.listening ? 'Listening…' : 'Speak'}
+          </button>
+        )}
         <button disabled={busy || !text.trim()} className="rounded-full bg-lime px-6 py-3 font-semibold text-pitch disabled:opacity-50">Ask</button>
       </form>
     </main>

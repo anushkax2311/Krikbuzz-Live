@@ -1,6 +1,6 @@
 import axios, { AxiosError } from 'axios'
 import { useAuth } from '../stores/auth'
-import type { User, AuthResponse, BallFrame, Analytics, WhatIfRequest, WhatIfResult, WinProbability, Pulse, ReactionType, ChatMessage, LeaderboardEntry, MatchSummary, PredictionView, Problem, Scorecard } from '../types/api'
+import type { Summary, User, AuthResponse, BallFrame, Analytics, WhatIfRequest, WhatIfResult, WinProbability, Pulse, ReactionType, ChatMessage, LeaderboardEntry, MatchSummary, PredictionView, Problem, Scorecard } from '../types/api'
 
 const http = axios.create({ baseURL: import.meta.env.VITE_API_BASE_URL ?? '' })
 
@@ -51,6 +51,10 @@ export const api = {
   rename: (name: string) => http.patch<User>('/api/users/me', { name }).then((r) => r.data),
   simulate: (matchId: string, balls: number) =>
     http.post<{ fromSeq: number; toSeq: number }>(`/api/matches/${matchId}/simulate`, { balls }).then((r) => r.data),
+  summaries: (matchId: string) => http.get<Summary[]>(`/api/matches/${matchId}/summaries`).then((r) => r.data),
+  pushKey: () => http.get<{ key: string }>('/api/push/public-key').then((r) => r.data.key),
+  subscribePush: (endpoint: string) => http.post('/api/push/subscriptions', { endpoint }).then(() => undefined),
+  unsubscribePush: (endpoint: string) => http.delete('/api/push/subscriptions', { data: { endpoint } }).then(() => undefined),
   scorecard: (matchId: string) => http.get<Scorecard>(`/api/matches/${matchId}/scorecard`).then((r) => r.data),
 }
 

@@ -21,6 +21,7 @@ export function useEventStream(matchId: string) {
           // Refresh the pulse at most every 1.5 s, however fast reactions arrive.
           if (Date.now() - last > 1500) { last = Date.now(); void queryClient.invalidateQueries({ queryKey: ['pulse'] }) }
         }
+        if (message.type === 'summary') void queryClient.invalidateQueries({ queryKey: ['summaries', matchId] })
         if (message.type === 'commentary') useFeed.getState().setAiLine(message.data.seq, message.data.text)
       }
       socket.onclose = () => { if (!stopped) timer = setTimeout(open, 5000) }

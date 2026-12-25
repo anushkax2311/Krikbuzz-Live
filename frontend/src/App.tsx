@@ -21,7 +21,7 @@ const Companion = lazy(() => import('./pages/Companion'))
 const WhatIf = lazy(() => import('./pages/WhatIf'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 
-const client = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } })
+const client = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false, networkMode: 'offlineFirst' } } })
 
 export default function App() {
   return (

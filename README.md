@@ -185,7 +185,7 @@ Do not publish actual passwords or production credentials in this repository.
 
 ## 🌐 Live Demo
 
-**Live Application:** ADD_DEPLOYED_URL
+**Live Application:** (https://krikbuzz-xi.vercel.app/)
 
 ## 🎯 Project Goal
 

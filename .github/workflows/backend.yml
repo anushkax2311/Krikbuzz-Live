@@ -10,6 +10,15 @@ jobs:
       - run: mvn -B verify
         working-directory: backend
 
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm ci && npm run build
+        working-directory: frontend
+
   # Runs the packaged app with the real scheduler and 50 WebSocket clients.
   load:
     needs: test

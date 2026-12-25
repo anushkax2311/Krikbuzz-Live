@@ -20,7 +20,7 @@ Do this only after `mvn verify` or the GitHub Actions run is green. Deploying an
 ## 3. Keep it awake and alive
 - Free Render web services sleep after 15 minutes without traffic. Add an uptime monitor (for example UptimeRobot) on `/api/health` every 5 to 10 minutes.
 - Free Render Postgres expires 30 days after creation. Create it close to the evaluation window.
-- The demo match restarts on its own cycle, so it is always live. Finished games older than 24 hours are pruned.
+- The demo match restarts on its own cycle, so it is always live. Finished games older than 2 hours are pruned.
 
 ## 4. Verify in a private window (record the results in docs/TEST_LOG.md)
 1. The landing page shows a moving scoreboard within a few seconds.
@@ -29,7 +29,10 @@ Do this only after `mvn verify` or the GitHub Actions run is green. Deploying an
 4. Send chat messages: a sixth message within 10 seconds is refused (429); an abusive message is refused (422).
 5. Ask the Match a question. If Gemini is unreachable, the answer still comes from the scorecard.
 6. Log in as the admin account and bowl a few extra balls from `/admin`.
-7. Watch the page for 2 minutes: the ball number must rise at least every 3 seconds with no gaps after a refresh.
+7. Press "Get wicket alerts" and wait for a wicket (needs HTTPS; on iPhone, add the site to the home screen first).
+8. Load the match page, switch off the network and reload: the last scorecard still shows.
+9. On `/companion`, press Speak and ask a question (Chrome or Edge).
+10. Watch the page for 2 minutes: the ball number must rise at least every 3 seconds with no gaps after a refresh.
 
 ## Common failures
 | Symptom | Likely cause |

@@ -1,6 +1,16 @@
 # Test log (honest status)
 
-Last updated 2026-12-23.
+Last updated 2026-12-26.
+
+## Changes on 2026-12-26 (player names, commentary, safeguards, push, offline, voice)
+
+| Checked | How | Result |
+|---|---|---|
+| Player matching, name grounding, request budget, circuit breaker, VAPID signature, push host allow-list | Plain `javac` and `java` | Pass |
+| Frontend | `tsc` and `vite build` | Pass |
+| Offline scorecard, summaries, alert button, policy, 390 px layout | Headless Chromium against a stand-in API (no WebSocket) | Pass |
+
+**Not yet run:** `mvn verify` on the new backend code (Spring wiring, migration V7, push endpoints), a real push delivery, voice input, and Gemini calls. The results below are from before these changes.
 
 ## Backend run (author's machine, 2026-12-23, Windows, Java 23, Docker Testcontainers)
 

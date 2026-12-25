@@ -1,9 +1,6 @@
-# Krikbuzz Live: Architecture (approved 21 December 2026)
+# Krikbuzz Live: Architecture
 
 *Every Ball Has a Brain.*
-
-## 1. Starting point
-No existing repository or code was provided, so this is a greenfield build.
 
 ## 2. Shape of the system
 A modular monolith. One deployable Spring Boot app, one PostgreSQL, one Redis, one static React app.
@@ -24,7 +21,7 @@ flowchart LR
 (The simulator, hub and AI worker are modules inside the one Spring Boot process.)
 
 ### Module rules
-- Each package under `com.krikbuzz` holds its own `web` (controllers, DTOs), `service`, `domain` (entities) and `repo`.
+- Each feature has one package under `com.krikbuzz` (controller, service, entities and repository together); classes are package-private unless another module needs them.
 - A module calls another only through its service interface or a domain event, never its repository.
 - Controllers validate and delegate. Entities never leave the service layer.
 - `ball` publishes `BallRecorded` after commit; predictions, AI, analytics and websocket listen to it.
@@ -72,7 +69,7 @@ The leaderboard is a query (`SUM(points)` grouped by user), so it cannot drift f
 It runs forever, so each completed T20 starts a new `cycle`. `seq` keeps increasing across cycles, and predictions include `cycle`, so "innings 1, over 5" of the next game is a new prediction.
 
 ### Retention
-At one ball every 2 to 2.5 s the demo writes up to about 43,000 balls a day. Balls and commentary of cycles older than 24 h (configurable) are pruned. `since=0` therefore means "from the oldest retained ball". Predictions and chat are kept.
+At one ball every 2 to 2.5 s the demo writes up to about 43,000 balls a day. Balls and commentary of cycles older than 2 h (`BALL_RETENTION_HOURS`) are pruned, which keeps `since=0` small enough for a small server. `since=0` therefore means "from the oldest retained ball". Predictions and chat are kept.
 
 ## 6. Ball pipeline and simulator
 
@@ -187,8 +184,8 @@ Fan Pulse counts only real reactions and chat sentiment from the last 10 minutes
 One ball every 2 to 2.5 s is up to 30 a minute, about 43,000 a day. One Gemini call per ball is not realistic on a free key. So:
 - Every ball gets a template line at write time, at no cost. This is also the fallback.
 - AI lines are generated in batches of one over per call, and only while someone is watching.
-- A request budget reserves capacity for moderation and Ask before commentary.
-- Timeouts, backoff on 429 and a circuit breaker switch to templates.
+- A per-minute request budget (`GEMINI_REQUESTS_PER_MINUTE`, default 12) reserves a third for moderation and Ask.
+- Timeouts, plus a circuit breaker that opens for 60 s after three failures, switch to the fallbacks.
 
 Model: `gemini-3.5-flash-lite` (stable), set by `GEMINI_MODEL`. Actual free limits must be read from your AI Studio project.
 
@@ -199,7 +196,7 @@ Model: `gemini-3.5-flash-lite` (stable), set by `GEMINI_MODEL`. Actual free limi
 4. Other matches, history and predictions are refused; "what if" questions are sent to the what-if tool.
 
 ### Commentary and summaries
-AI lines are generated in batches of six in the background, only while someone is on `/ws/events`. Balls nobody watched keep their template line. A line is discarded if it claims a wicket, boundary or number that the ball does not have. Summary highlights may be worded by Gemini and pass the same number check; batting, bowling and turning points are computed in Java.
+Every ball gets a line immediately (template). AI lines then replace them in background batches of 6 to 12 while anyone is watching, catching up at most 60 balls, and are stored on the ball so replay shows them. Balls nobody watched, or that the quota did not cover, keep the template. A line is discarded if it claims a wicket, boundary or number the ball does not have, names another squad member, or has an unknown capitalised word mid-sentence (a heuristic for invented names). Summary highlights may be worded by Gemini and pass the same number check; batting, bowling and turning points are computed in Java.
 
 ## 12. Win probability and what-if
 An exact dynamic-programming model over (balls left, wickets lost, runs needed), using per-ball outcome probabilities equal to the simulator's own. In the second innings it looks the answer up; in the first it spreads the probability of every final score and weighs each by the chance the other side then chases it down. It is deterministic and explainable, and it is labelled an estimate. What-if copies the current state, applies the hypothesis in memory and runs the same model. It has no write access. Because the demo is simulated with similar probabilities, the model's accuracy there says nothing about real matches.
@@ -208,9 +205,18 @@ An exact dynamic-programming model over (balls left, wickets lost, runs needed),
 - BCrypt (strength 12), password 8 to 72 bytes. Role is never read from a request.
 - Short-lived HS256 JWT (1 h), secret from the environment, at least 32 bytes. No refresh tokens in v1.
 - Admin is bootstrapped from environment variables.
-- CORS and WebSocket origin allow-list. Rate limits on login, signup and AI endpoints.
+- CORS and WebSocket origin allow-list. Rate limits: login 10 a minute per account, signup 100 a minute per address, plus the AI endpoints.
 - Chat and questions are treated as untrusted data in prompts.
-- The token is kept in browser storage: simple, but exposed to XSS, so no raw HTML rendering and a strict CSP.
+- The token is kept in browser storage: simple, but exposed to XSS, so no raw HTML rendering, and the production build adds a Content-Security-Policy.
+- Push subscriptions are accepted only for known browser push services, so they cannot be used to make the server call arbitrary URLs.
+
+## Offline and notifications
+- The service worker caches the app shell and the public scorecard requests (network first), so the last scorecard opens without a connection. Nothing personal is cached.
+- Wicket alerts use Web Push with no payload: the server signs a VAPID request, and the service worker fetches the latest wicket. At most one alert a minute. Keys are generated on first start and stored in PostgreSQL.
+- Voice "Ask the match" uses the browser's speech recognition and speech synthesis; browsers without it show the text box only.
+
+## What breaks first at 100,000 fans
+One instance holds every socket, so memory, file handles and outbound bandwidth run out first (the events channel is capped at 2,000). Next steps: more instances behind a load balancer (the Redis wake-up already supports this), REST replay served from a cache or CDN, and fewer database reads for scorecards.
 
 ## 14. Deployment
 
@@ -232,7 +238,7 @@ Risks: the free backend instance is small, so deploy a skeleton early (end of Ph
 - Testcontainers: migrations, sequence under concurrency, duplicate predictions, lock race.
 - Contract: every mandated path, status and JSON shape.
 - WebSocket: replay while balls are being written; assert seq is contiguous.
-- Load: k6, 50 clients, p95 from commit to receipt under 1 s.
+- Load: `load-test/ws-load.mjs`, 50 clients, p95 from ball creation to receipt under 1 s.
 
 ## Sources
 - Spring Boot 4.1.4: https://spring.io/blog/2026/12/17/spring-boot-4-1-4-available-now/

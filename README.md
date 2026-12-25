@@ -10,9 +10,9 @@ Built for cricket fans who want more than just a scoreboard.
 | Layer | Technologies |
 |---|---|
 | Backend | Java, Spring Boot 4 |
-| Frontend | React, JavaScript |
+| Frontend | React, TypeScript, Vite, Tailwind CSS |
 | Database | PostgreSQL |
-| Caching & Messaging | Redis, Redis Pub/Sub |
+| Messaging & Rate Limiting | Redis, Redis Pub/Sub |
 | Real-time Communication | WebSockets |
 | AI Integration | Google Gemini API |
 | Build Tools | Maven, npm |
@@ -28,25 +28,23 @@ Built for cricket fans who want more than just a scoreboard.
 - Automatic reconnection and missed-event recovery.
 
 ### 🤖 AI-Powered Cricket Intelligence
-- AI-generated match commentary.
-- Ask the Match: interact with match context using AI.
-- Match predictions and insights.
+- AI commentary rewrites, with template lines when AI is unavailable.
+- Ask the Match: answers come from stored match data; AI only helps classify the question.
 - AI-generated innings summaries with key highlights.
 
 ### 👥 Fan Engagement
 - Real-time fan chat.
 - Rate limiting and message moderation.
 - Fan and admin roles.
-- Leaderboards and prediction tracking.
+- Over-by-over predictions and a live leaderboard.
 
 ### 🔔 Smart Notifications
 - Wicket push notifications.
-- Match alerts.
 - Offline scorecard support through PWA.
 - Voice-enabled Ask the Match.
 
 ### ⚡ Performance & Reliability
-- Redis caching and Pub/Sub.
+- Redis Pub/Sub and rate limiting.
 - WebSocket fan-out architecture.
 - Reconnection support.
 - Authentication and signup rate limits.
@@ -59,7 +57,7 @@ Krikbuzz Live follows a backend-driven architecture with real-time communication
 Key architectural components:
 - Spring Boot backend for business logic and REST APIs.
 - PostgreSQL for persistent application data.
-- Redis for caching and cross-instance event distribution.
+- Redis for rate limiting and cross-instance event distribution.
 - WebSockets for real-time score and match updates.
 - React frontend for interactive match visualisation.
 - Gemini API for AI-powered cricket features.
@@ -111,7 +109,7 @@ Copy the example environment file:
 cp .env.example .env
 ```
 
-Configure the required environment variables, including your database, Redis and Gemini API credentials.
+Configure the required environment variables, including your database, Redis, JWT secret, admin and Gemini API values.
 
 Never commit your actual API keys or secrets.
 
@@ -126,10 +124,13 @@ docker compose up -d
 ### 4. Start the Backend
 
 ```bash
+set -a; source .env; set +a
 cd backend
 mvn test
 mvn spring-boot:run
 ```
+
+Spring Boot does not read `.env` by itself, hence the first line. On Windows use Git Bash or WSL.
 
 The backend health endpoint:
 
@@ -187,6 +188,14 @@ Do not publish actual passwords or production credentials in this repository.
 **Live Application:** ADD_DEPLOYED_URL
 
 ## 🎯 Project Goal
+
+Krikbuzz Live aims to transform the traditional cricket scoreboard into an intelligent, interactive and real-time match experience.
+
+From every delivery to every prediction, every ball has a story — and every ball has a brain.
+
+---
+
+**Built with ❤️ for cricket fans.**
 
 Krikbuzz Live aims to transform the traditional cricket scoreboard into an intelligent, interactive and real-time match experience.
 

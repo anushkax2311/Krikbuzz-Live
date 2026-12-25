@@ -75,6 +75,11 @@ class BallHub {
         }
     }
 
+    boolean isWatched(String matchId) {
+        Channel channel = channels.get(matchId);
+        return channel != null && !channel.cursors.isEmpty();
+    }
+
     /** "There is something new." Safe to call any number of times, from any thread. */
     void wake(String matchId) {
         Channel channel = channels.get(matchId);

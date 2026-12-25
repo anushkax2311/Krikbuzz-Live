@@ -13,7 +13,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 
-/** Append-only: a ball is never updated after it is written. */
+/** Cricket data is append-only. Only the commentary text is ever rewritten. */
 @Entity
 @Table(name = "balls")
 class Ball {

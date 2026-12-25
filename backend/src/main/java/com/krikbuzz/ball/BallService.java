@@ -62,6 +62,12 @@ public class BallService {
         return since(matchId, Math.max(0, last - 1)).stream().reduce((a, b) -> b);
     }
 
+    /** Replaces the template line with an AI one. The cricket data of a ball never changes. */
+    @Transactional
+    public void updateCommentary(String matchId, long seq, String text) {
+        balls.updateCommentary(matchId, seq, text);
+    }
+
     public boolean overStarted(String matchId, int cycle, int innings, int over) {
         return balls.existsByMatchIdAndCycleAndInningsNoAndOverNo(matchId, cycle, innings, over);
     }

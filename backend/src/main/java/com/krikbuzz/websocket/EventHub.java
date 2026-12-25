@@ -23,11 +23,16 @@ import org.springframework.web.util.UriComponentsBuilder;
 @Component
 class EventHub extends TextWebSocketHandler implements Audience {
 
-    private static final int MAX_SESSIONS = 500;
+    private static final int MAX_SESSIONS = 2000;
 
     private final Map<String, Set<WebSocketSession>> rooms = new ConcurrentHashMap<>();
     private final Map<String, WebSocketSession> sessions = new ConcurrentHashMap<>();
     private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+    private final BallHub ballHub;
+
+    EventHub(BallHub ballHub) {
+        this.ballHub = ballHub;
+    }
 
     @Override
     public void afterConnectionEstablished(WebSocketSession raw) throws IOException {
@@ -50,10 +55,10 @@ class EventHub extends TextWebSocketHandler implements Audience {
         }
     }
 
-    /** True if someone on this instance is on the events channel. */
+    /** True if someone on this instance is on either channel. */
     @Override
     public boolean isWatched(String matchId) {
-        return !rooms.getOrDefault(matchId, Set.of()).isEmpty();
+        return !rooms.getOrDefault(matchId, Set.of()).isEmpty() || ballHub.isWatched(matchId);
     }
 
     void deliver(String matchId, String json) {

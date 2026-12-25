@@ -3,6 +3,7 @@ package com.krikbuzz.ball;
 import java.util.List;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 interface BallRepository extends JpaRepository<Ball, Long> {
@@ -29,4 +30,8 @@ interface BallRepository extends JpaRepository<Ball, Long> {
     List<OverTotal> overTotals(long inningsId);
 
     List<Ball> findByMatchIdAndSeqGreaterThanOrderBySeq(String matchId, long seq, Limit limit);
+
+    @Modifying
+    @Query("update Ball b set b.commentary = :text where b.matchId = :matchId and b.seq = :seq")
+    void updateCommentary(String matchId, long seq, String text);
 }

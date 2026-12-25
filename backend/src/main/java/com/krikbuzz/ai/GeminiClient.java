@@ -25,13 +25,17 @@ public class GeminiClient {
     private final ObjectMapper json;
     private final RestClient http;
     private final RestClient background;
+    private final RequestBudget budget;
+    private final CircuitBreaker breaker = new CircuitBreaker(3, 60_000);
 
     GeminiClient(@Value("${krikbuzz.ai.api-key}") String apiKey,
             @Value("${krikbuzz.ai.model}") String model,
             @Value("${krikbuzz.ai.enabled}") boolean enabled,
             @Value("${krikbuzz.ai.base-url}") String baseUrl,
             @Value("${krikbuzz.ai.timeout-ms}") long timeoutMs,
+            @Value("${krikbuzz.ai.requests-per-minute:12}") int perMinute,
             ObjectMapper json) {
+        this.budget = new RequestBudget(perMinute, perMinute / 3);
         this.apiKey = apiKey;
         this.model = model;
         this.enabled = enabled;
@@ -52,16 +56,23 @@ public class GeminiClient {
      * @param schema      JSON Schema the answer must follow
      */
     public GeminiReply generate(String instruction, String userContent, Map<String, Object> schema) {
-        return call(http, instruction, userContent, schema);
+        return call(http, false, instruction, userContent, schema);
     }
 
     GeminiReply generateInBackground(String instruction, String userContent, Map<String, Object> schema) {
-        return call(background, instruction, userContent, schema);
+        return call(background, true, instruction, userContent, schema);
     }
 
-    private GeminiReply call(RestClient client, String instruction, String userContent, Map<String, Object> schema) {
+    private GeminiReply call(RestClient client, boolean isBackground, String instruction, String userContent, Map<String, Object> schema) {
         if (!enabled || apiKey.isBlank()) {
             return new GeminiReply.Unavailable("AI is disabled");
+        }
+        long now = System.currentTimeMillis();
+        if (!breaker.allows(now)) {
+            return new GeminiReply.Unavailable("Circuit open");
+        }
+        if (!budget.tryAcquire(isBackground, now)) {
+            return new GeminiReply.Unavailable("Request budget used up");
         }
         var body = Map.of(
                 "systemInstruction", Map.of("parts", List.of(Map.of("text", instruction))),
@@ -77,8 +88,11 @@ public class GeminiClient {
                     .body(body)
                     .retrieve()
                     .body(String.class);
-            return parse(json.readTree(response));
+            GeminiReply reply = parse(json.readTree(response));
+            breaker.success();
+            return reply;
         } catch (RuntimeException e) {
+            breaker.failure(System.currentTimeMillis());
             log.warn("Gemini call failed: {}", e.getClass().getSimpleName());
             return new GeminiReply.Unavailable(e.getClass().getSimpleName());
         }

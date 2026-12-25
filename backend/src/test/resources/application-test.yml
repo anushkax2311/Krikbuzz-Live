@@ -14,3 +14,6 @@ krikbuzz:
   admin:
     email: admin@test.local
     password: test-only-admin-password
+  limits:
+    signup-per-minute: 100000
+    login-per-minute: 100000

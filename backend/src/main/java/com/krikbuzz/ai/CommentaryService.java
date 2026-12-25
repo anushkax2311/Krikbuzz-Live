@@ -23,7 +23,10 @@ import tools.jackson.databind.ObjectMapper;
 @Service
 class CommentaryService {
 
-    private static final int BATCH = 6;
+    private static final int MIN_BATCH = 6;
+    private static final int MAX_BATCH = 12;
+    /** How far back a slow or recovering model is allowed to catch up. */
+    private static final int MAX_BACKLOG = 60;
 
     private static final String INSTRUCTION = """
             You are a lively cricket commentator. For each ball in the JSON array, write one sentence of at
@@ -88,17 +91,16 @@ class CommentaryService {
 
     private void generateFor(String matchId) {
         long last = matches.require(matchId).lastSeq();
-        // Never work through a backlog: skip to the recent balls.
-        long from = Math.max(done.getOrDefault(matchId, 0L), last - 2 * BATCH);
-        if (last - from < BATCH) {
+        long from = Math.max(done.getOrDefault(matchId, 0L), last - MAX_BACKLOG);
+        if (last - from < MIN_BATCH) {
             return;
         }
-        var batch = balls.page(matchId, from, BATCH);
+        var batch = balls.page(matchId, from, MAX_BATCH);
         var facts = batch.stream().map(CommentaryService::facts).toList();
         switch (gemini.generateInBackground(INSTRUCTION, json.writeValueAsString(facts), SCHEMA)) {
             case GeminiReply.Json reply -> save(matchId, batch, facts, reply.value());
             case GeminiReply.Blocked b -> done.put(matchId, batch.getLast().seq());
-            case GeminiReply.Unavailable u -> pausedUntil = System.currentTimeMillis() + 60_000;
+            case GeminiReply.Unavailable u -> pausedUntil = System.currentTimeMillis() + 15_000;
         }
     }
 
@@ -120,12 +122,16 @@ class CommentaryService {
                 var d = batch.get(i).data();
                 if (batch.get(i).seq() == seq && !text.isEmpty() && text.length() <= 240
                         && Grounding.ballLineSupported(text, d.runs().bat(), d.wicket() != null,
-                                json.writeValueAsString(facts.get(i)))) {
+                                json.writeValueAsString(facts.get(i)))
+                        && Grounding.namesSupported(text, List.of(d.bowler().name(), d.striker().name()),
+                                matches.playerNames().values())) {
                     saved.add(new Commentary(ids.get(seq), matchId, seq, text));
                 }
             }
         }
         lines.saveAll(saved);
+        // Also store on the ball, so REST replay and later connections carry the AI line.
+        saved.forEach(c -> balls.updateCommentary(matchId, c.seq(), c.text()));
         saved.forEach(c -> events.publishEvent(
                 new LiveEvent(matchId, "commentary", Map.of("seq", c.seq(), "text", c.text()))));
         done.put(matchId, batch.getLast().seq());

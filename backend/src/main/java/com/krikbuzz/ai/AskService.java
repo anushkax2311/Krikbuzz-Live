@@ -96,25 +96,27 @@ class AskService {
         return Intent.UNANSWERABLE;
     }
 
-    private static String player(String question, List<InningsView> innings) {
-        String q = question.toLowerCase(Locale.ROOT);
-        for (InningsView i : innings) {
-            for (Batter b : i.batting()) {
-                if (q.contains(b.name().toLowerCase(Locale.ROOT))) {
-                    return "%s has %d runs from %d balls, with %d fours and %d sixes%s.".formatted(b.name(), b.runs(),
-                            b.balls(), b.fours(), b.sixes(), b.dismissal() == null ? ", not out" : "");
-                }
-            }
+    private String player(String question, List<InningsView> innings) {
+        var found = PlayerMatcher.find(question, matches.playerNames().values());
+        if (found.isEmpty()) {
+            return null;
         }
-        for (InningsView i : innings) {
-            for (Bowler b : i.bowling()) {
-                if (q.contains(b.name().toLowerCase(Locale.ROOT))) {
-                    return "%s has %d wickets for %d runs from %s overs.".formatted(
-                            b.name(), b.wickets(), b.runs(), b.overs());
-                }
-            }
+        String name = found.get();
+        String batting = innings.stream().flatMap(i -> i.batting().stream()).filter(b -> b.name().equals(name))
+                .map(b -> "%s has %d runs from %d balls, with %d fours and %d sixes%s.".formatted(b.name(), b.runs(),
+                        b.balls(), b.fours(), b.sixes(), b.dismissal() == null ? ", not out" : ""))
+                .findFirst().orElse(null);
+        String bowling = innings.stream().flatMap(i -> i.bowling().stream()).filter(b -> b.name().equals(name))
+                .map(b -> "%s has %d wickets for %d runs from %s overs.".formatted(
+                        b.name(), b.wickets(), b.runs(), b.overs()))
+                .findFirst().orElse(null);
+        boolean aboutBowling = question.toLowerCase(Locale.ROOT).matches("(?s).*(bowl|wicket|econom|conceded|over).*");
+        String first = aboutBowling ? bowling : batting;
+        String second = aboutBowling ? batting : bowling;
+        if (first != null) {
+            return first;
         }
-        return null;
+        return second != null ? second : name + " has not batted or bowled in this match yet.";
     }
 
     private static String topScorer(List<InningsView> innings) {
